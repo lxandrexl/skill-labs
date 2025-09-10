@@ -1,0 +1,10 @@
+apiGateway:
+  apiKeys:
+    - name: ${self:service}-${sls:stage}-key
+  usagePlan:
+    quota:
+      limit: 10000 
+      period: MONTH
+    throttle:
+      burstLimit: 20
+      rateLimit: 10
