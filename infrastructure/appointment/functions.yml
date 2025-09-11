@@ -26,13 +26,13 @@ AppointmentFn:
         cors: true
 
 AppointmentOutboundFn:
-  handler: lambdas/appointment/_outbound/index.handler
+  handler: lambdas/appointment/consumers/_outbound/index.handler
   name: AppointmentOutboundFn
   description: Función lambda.
   timeout: 30
   package:
     include:
-      - lambdas/appointment/_outbound/**
+      - lambdas/appointment/consumers/_outbound/**
     exclude:
       - lambdas/**
   layers:
@@ -46,7 +46,7 @@ AppointmentOutboundFn:
           Fn::GetAtt: [AppointmentQueue, Arn]
 
 AppointmentConsumerPeFN:
-  handler: lambdas/appointment/consumer/pe/index.handler
+  handler: lambdas/appointment/consumers/pe/index.handler
   name: AppointmentConsumerPeFN
   description: Función lambda.
   timeout: 30
@@ -55,12 +55,12 @@ AppointmentConsumerPeFN:
   role: !GetAtt SchedulingLambdaRole.Arn
   package:
     include:
-      - lambdas/appointment/consumer/pe/**
+      - lambdas/appointment/consumers/pe/**
     exclude:
       - lambdas/**
   environment:
     DB_HOST: 0.tcp.sa.ngrok.io
-    DB_PORT: 15428
+    DB_PORT: 10348
     DB_NAME: medical
     DB_USER: user
     DB_PASSWORD: p@ssworD
@@ -70,7 +70,7 @@ AppointmentConsumerPeFN:
           Fn::GetAtt: [SqsPE, Arn]
 
 AppointmentConsumerClFN:
-  handler: lambdas/appointment/consumer/cl/index.handler
+  handler: lambdas/appointment/consumers/cl/index.handler
   name: AppointmentConsumerClFN
   description: Función lambda.
   timeout: 30
@@ -79,12 +79,12 @@ AppointmentConsumerClFN:
   role: !GetAtt SchedulingLambdaRole.Arn
   package:
     include:
-      - lambdas/appointment/consumer/cl/**
+      - lambdas/appointment/consumers/cl/**
     exclude:
       - lambdas/**
   environment:
     DB_HOST: 0.tcp.sa.ngrok.io
-    DB_PORT: 12105
+    DB_PORT: 10348
     DB_NAME: medical
     DB_USER: user
     DB_PASSWORD: p@ssworD

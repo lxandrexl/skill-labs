@@ -56,6 +56,15 @@ build:
     sourcemap: true
     target: node20
     tsconfig: ./tsconfig.json
+    external:
+      - pg
+      - pg-hstore
+      - pg-query-stream
+      - sqlite3
+      - better-sqlite3
+      - oracledb
+      - tedious
+      - mysql
 plugins:
   - serverless-offline
 layers: ${file(./infrastructure/layers.yml)}

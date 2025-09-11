@@ -9,6 +9,7 @@
   "peerDependencies": {
     "aws-xray-sdk-core": "^3.10.3",
     "@aws-sdk/client-cognito-identity-provider": "^3.873.0",
+    "@aws-sdk/client-eventbridge": "^3.886.0",
     "@aws-sdk/client-dynamodb": "^3.873.0",
     "@aws-sdk/lib-dynamodb": "^3.873.0",
     "@aws-sdk/client-sns": "^3.886.0",
@@ -21,6 +22,7 @@
     "reflect-metadata": "^0.2.2",
     "pino": "^9.9.0",
     "sequelize": "^6.37.7",
+    "mysql2": "^3.14.5",
     "uuid": "^11.1.0"
   },
   "devDependencies": {

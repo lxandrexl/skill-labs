@@ -14,12 +14,12 @@ export class AppointmentDAO implements IAppointmentDAO {
 
   async create(payload: IAppointment): Promise<void> {
     const sql =
-      "INSERT INTO appointment_cl (insuredId, scheduleId) VALUES (?, ?)";
+      "INSERT INTO appointment_cl (insuredId, scheduleId) VALUES (:insuredId, :scheduleId)";
 
     await this._sequelizeService.getInstance().query(sql, {
       replacements: {
         insuredId: payload.insuredId,
-        appointmentDate: payload.scheduleId,
+        scheduleId: payload.scheduleId,
       },
       type: this._sequelizeService.queryTypes.INSERT,
     });
