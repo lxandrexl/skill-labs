@@ -59,10 +59,10 @@ AppointmentConsumerPeFN:
     exclude:
       - lambdas/**
   environment:
-    DB_HOST: 0.tcp.sa.ngrok.io
-    DB_PORT: 10348
-    DB_NAME: medical
-    DB_USER: user
+    DB_HOST: caboose.proxy.rlwy.net
+    DB_PORT: 39467
+    DB_NAME: railway
+    DB_USER: dev
     DB_PASSWORD: p@ssworD
   events:
     - sqs:
@@ -83,10 +83,10 @@ AppointmentConsumerClFN:
     exclude:
       - lambdas/**
   environment:
-    DB_HOST: 0.tcp.sa.ngrok.io
-    DB_PORT: 10348
-    DB_NAME: medical
-    DB_USER: user
+    DB_HOST: caboose.proxy.rlwy.net
+    DB_PORT: 39467
+    DB_NAME: railway
+    DB_USER: dev
     DB_PASSWORD: p@ssworD
   events:
     - sqs:
