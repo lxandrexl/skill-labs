@@ -62,6 +62,8 @@ layers: ${file(./infrastructure/layers.yml)}
 resources:
   - ${file(./infrastructure/auth/resources.yml)}
   - ${file(./infrastructure/starwars/resources.yml)}
+  - ${file(./infrastructure/appointment/resources.yml)}
 functions:
   - ${file(./infrastructure/auth/functions.yml)}
   - ${file(./infrastructure/starwars/functions.yml)}
+  - ${file(./infrastructure/appointment/functions.yml)}
