@@ -14,7 +14,7 @@ export class AppointmentDAO implements IAppointmentDAO {
 
   async create(payload: IAppointment): Promise<void> {
     const sql =
-      "INSERT INTO appointment_cl (insuredId, scheduleId) VALUES (?, ?)";
+      "INSERT INTO appointment_pe (insuredId, scheduleId) VALUES (?, ?)";
 
     await this._sequelizeService.getInstance().query(sql, {
       replacements: {
