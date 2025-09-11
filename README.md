@@ -1,6 +1,6 @@
-# 🌌 API StarWars Weather
+# 🌌 Skill Labs
 
-Proyecto **Serverless (AWS Lambda + API Gateway)** en **TypeScript** para consultar información de **planetas de Star Wars** enriquecida con **clima**, junto a endpoints de **autenticación con Amazon Cognito**.
+Proyecto **Serverless (AWS Lambda + API Gateway)** en **TypeScript** para consultar información, junto a endpoints de **autenticación con Amazon Cognito**.
 La solución demuestra buenas prácticas de arquitectura (IoC, casos de uso), pruebas unitarias y BDD.
 
 ---
@@ -39,6 +39,8 @@ npm run offline
 
 ## 🚀 Funcionalidad
 
+---
+
 - **Auth**
   - `POST /auth/register` → Registro de usuario en Cognito.
   - `POST /auth/login` → Inicio de sesión (tokens) o reto `NEW_PASSWORD_REQUIRED`.
@@ -47,6 +49,9 @@ npm run offline
   - `GET /starwars/fusionados?planetId={1..60}` → Fusiona datos de planeta (SWAPI) + clima (cache 30 min).
   - `POST /starwars/almacenados` → Guarda un registro personalizado (historial).
   - `GET /starwars/historial?limit=&nextPk=&nextSk=` → Lista historial paginado.
+- **Appointments**
+  - `GET /appointments` → Lista todas las peticiones del asegurado y su estado actual.
+  - `POST /appointments` → Registra una petición de agendamiento con estado `pending`.
 
 ---
 
@@ -71,14 +76,45 @@ npm run offline
 │   ├── challenge-newpassword/
 │   └── challenge-mfa/                   # (código base; puede no estar en OpenAPI)
 ├── lambdas/starwars/src/app/            # starwars use cases (fusionados, almacenados, historial)
+├── lambdas/appointment/                 # módulo de agendamientos (reto Rimac)
+│   ├── consumers/                       # lambdas consumidoras por país + outbound
+│   │   ├── pe/
+│   │   │   └── src/
+│   │   │       └── index.ts             # consumidor PE → inserta en RDS MySQL y confirma (EventBridge)
+│   │   ├── cl/
+│   │   │   └── src/
+│   │   │       └── index.ts             # consumidor CL → inserta en RDS MySQL y confirma (EventBridge)
+│   │   └── _outbound/
+│   │       └── src/
+│   │           └── index.ts             # publicador de confirmaciones / utilidades de salida
+│   └── http/
+│       └── src/
+│           ├── app/
+│           │   ├── create/              # POST /appointments
+│           │   │   ├── handler.ts
+│           │   │   └── usecase.ts
+│           │   └── list/                # GET /appointments?insuredId=
+│           │       ├── handler.ts
+│           │       └── usecase.ts
+│           ├── config/
+│           │   ├── container.ts
+│           │   ├── index.ts
+│           │   └── types.ts
+│           ├── dao/
+│           │   └── appointment.ts       # DynamoDB DAO
+│           ├── utils/
+│           │   ├── interfaces.ts
+│           │   └── index.ts
+│           └── index.ts
 ├── lambdas/*/src/config/                # Container IoC y Types
-├── lambdas/*/src/dao/                   # DAOs (swapi, weather, storage, auth)
+├── lambdas/*/src/dao/                   # DAOs (swapi, weather, storage, auth, appointment)
 ├── _layers/core/nodejs/@core/           # capa core compartida (controller, utils, http)
 ├── docs/openapi.yml                     # especificación OpenAPI
 └── tests/
     ├── factories/                       # makeApiEvent y utils
-    ├── features/                        # Gherkin .feature
-    │   └── starwars/                    # fusionados/almacenados/historial.feature
+    ├── features/
+    │   ├── starwars/                    # fusionados/almacenados/historial.feature
+    │   └── appointments/                # create/list (.feature) opcional para BDD
     └── features/steps/                  # step definitions (incluye _common.steps.ts)
 ```
 
@@ -248,6 +284,45 @@ curl "http://localhost:3000/dev/starwars/fusionados?planetId=1"
 
 ---
 
+### Appointments
+
+#### 1) `POST /appointments`
+
+- Registra una petición de agendamiento. Persiste en DynamoDB con estado `pending`, publica en SNS con filtro por `countryISO` (PE/CL).
+- **Body**:
+  ```json
+  { "insuredId": "00045", "scheduleId": 100, "countryISO": "PE" }
+  ```
+- **201**:
+  ```json
+  {
+    "status": "pending",
+    "details": { "insuredId": "00045", "scheduleId": 100, "countryISO": "PE" }
+  }
+  ```
+
+#### 2) `GET /appointments`
+
+- Lista todas las peticiones del asegurado y su estado actual.
+- **200**:
+  ```json
+  {
+    "status": "ok",
+    "details": {
+      "items": [
+        {
+          "scheduleId": 100,
+          "status": "completed",
+          "countryISO": "PE",
+          "ts": 1730000000000
+        }
+      ]
+    }
+  }
+  ```
+
+---
+
 ## 📖 Documentación (Swagger/OpenAPI)
 
 El archivo `docs/openapi.yml` contiene la especificación OpenAPI.
@@ -260,7 +335,7 @@ npm run documentation
 
 Se abrirá automáticamente: **http://localhost:8080/docs**
 
-![Swagger UI ejemplo](tools/images/swagger.png)
+![Swagger UI ejemplo](tools/images/image.png)
 
 ---
 
@@ -285,34 +360,72 @@ npm run bdd
 ## 🧭 Arquitectura (diagrama)
 
 ```
-        ┌─────────────────────────────────────────────────────┐
-        │                  API Gateway (HTTP)                 │
-        └───────────────▲─────────────────────────────────────┘
-                        │  evento APIGW (makeApiEvent en tests)
-                        │
-                ┌───────┴────────┐
-                │   Handlers     │  lambdas/*/src/app/*/handler.ts
-                └───────▲────────┘
-                        │ inyectan ContainerController + UseCase
-                        │
-                ┌───────┴────────┐
-                │   UseCases     │  lambdas/*/src/app/*/usecase.ts
-                └───────▲────────┘
-             orquesta DAOs, validaciones de dominio, cache
+                                   ┌─────────────────────────────────────────────────────┐
+                                   │                  API Gateway (HTTP)                 │
+                                   └───────────────▲─────────────────────────────────────┘
+                                                   │ evento APIGW (makeApiEvent en tests)
+                                                   │
+                                           ┌───────┴────────┐
+                                           │    Handlers    │   lambdas/*/src/app/*/handler.ts
+                                           └───────▲────────┘
+                                                   │ inyectan ContainerController + UseCase
+                                                   │
+                                           ┌───────┴────────┐
+                                           │    UseCases    │   lambdas/*/src/app/*/usecase.ts
+                                           └───────▲────────┘
+                                                orquesta DAOs, validaciones, cache
 
-     ┌───────────┬────────────────────────┬─────────────────────────┐
-     │           │                        │                         │
-┌────┴───┐  ┌────┴─────┐             ┌────┴──────┐            ┌─────┴─────┐
-│SwapiDAO│  │WeatherDAO│             │StorageDAO │            │ AuthDAO   │
-└───▲────┘  └────▲─────┘             └────▲──────┘            └────▲──────┘
-    │            │                        │                        │
-    │            │                        │                        │
-    │     (Open-Meteo API)          (DynamoDB / mock)         (Amazon Cognito)
-    │    https://api.open-         tabla historial/cache    signIn/SignUp/Challenge
-    │      meteo.com/                                       (NEW_PASSWORD_REQUIRED)
-    │
-(SWAPI) https://swapi.dev/
+       STARWARS DAOs                            CORE / SHARED DAOs                     AUTH DAO
+ ┌───────────┐  ┌────────────┐            ┌──────────────┐                       ┌───────────────┐
+ │ SwapiDAO  │  │ WeatherDAO │            │  StorageDAO  │                       │   AuthDAO     │
+ └────▲──────┘  └────▲───────┘            └─────▲────────┘                       └─────▲─────────┘
+      │              │                           │                                      │
+ (SWAPI)        (Open‑Meteo)                 (DynamoDB/mock)                         (Cognito)
+ https://swapi.dev/  https://api.open-       historial/cache                 signIn/SignUp/Challenge
+                     meteo.com/                                                 (NEW_PASSWORD_REQUIRED)
 
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+                          APPOINTMENTS (PE/CL) — flujo end‑to‑end
+───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+    1) POST /appointments                       2) Persistencia inicial                    3) Ruteo por país
+┌───────────────────────────────┐         ┌──────────────────────────┐              ┌─────────────────────────┐
+│ lambda: appointment/http      │ ──────▶ │ DynamoDB: APPOINTMENTS   │ ◀──────────▶ │ SNS Topic (con filtros) │
+│   usecase:create              │         │ item {status: "pending"} │  publican    │   countryISO = PE | CL  │
+└───────────────────────────────┘         └──────────────────────────┘              └───────────▲─────────────┘
+                                                                                               │ filtro por atributo
+                                                                                 ┌─────────────┴─────────────┐
+                                                                                 │                           │
+                                                                    4) Cola país (SQS)          4) Cola país (SQS)
+                                                                ┌──────────────────────┐     ┌──────────────────────┐
+                                                                │   SQS_PE (colas PE)  │     │   SQS_CL (colas CL)  │
+                                                                └──────────▲───────────┘     └──────────▲───────────┘
+                                                                           │                              │
+                                                     5) Consumidores por país (inserción en RDS + confirmación)
+                                              ┌───────────────┐                                      ┌───────────────┐
+                                              │ appointment_pe │  (lambdas/appointment/consumers/pe) │ appointment_cl │
+                                              └───────▲───────┘                                      └───────▲───────┘
+                                                      │   inserta en                                    │   inserta en
+                                                      │   RDS MySQL                                     │   RDS MySQL
+                                                      │                                                 │
+                                             ┌────────┴─────────┐                              ┌─────────┴────────┐
+                                             │     RDS MySQL     │                              │     RDS MySQL    │
+                                             └────────▲──────────┘                              └────────▲─────────┘
+                                                      │                                                    │
+                                                      │ 6) emite confirmación                              │ 6) emite confirmación
+                                                      │   (EventBridge)                                    │   (EventBridge)
+                                           ┌──────────┴──────────┐                           ┌─────────────┴───────────┐
+                                           │ EventBridge (bus)    │                           │ EventBridge (bus)       │
+                                           └──────────▲───────────┘                           └────────────▲────────────┘
+                                                      │ 7) regla a SQS de retorno                         │ 7) regla a SQS de retorno
+                                           ┌──────────┴──────────┐                           ┌─────────────┴───────────┐
+                                           │   SQS Confirmación  │  ◀──────────────────────────────────────────────────┘
+                                           └──────────▲──────────┘
+                                                      │ 8) lectura y actualización final
+                                      ┌───────────────┴────────────────┐
+                                      │ lambda: appointment/http       │
+                                      │   usecase: list + updater      │ → actualiza DynamoDB a `completed`
+                                      └────────────────────────────────┘
 ```
 
 ---

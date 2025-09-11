@@ -15,6 +15,11 @@ export class AppointmentCreateUseCase implements IUseCase<any, any> {
     if (!input.insuredId || !input.scheduleId || !input.countryISO) {
       throw new InvalidRequest(new Error("Faltan parámetros obligatorios"));
     }
+    if (input.countryISO !== "PE" && input.countryISO !== "CL") {
+      throw new InvalidRequest(
+        new Error("countryISO debe ser 'PE' (Perú) o 'AR' (Argentina)")
+      );
+    }
     await this._appointmentDAO.create({ ...input, status: "pending" });
     const filter = {
       countryISO: {
