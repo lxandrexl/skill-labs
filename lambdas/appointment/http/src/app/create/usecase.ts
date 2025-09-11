@@ -17,7 +17,7 @@ export class AppointmentCreateUseCase implements IUseCase<any, any> {
     }
     if (input.countryISO !== "PE" && input.countryISO !== "CL") {
       throw new InvalidRequest(
-        new Error("countryISO debe ser 'PE' (Perú) o 'AR' (Argentina)")
+        new Error("countryISO debe ser 'PE' (Perú) o 'CL' (Chile)")
       );
     }
     await this._appointmentDAO.create({ ...input, status: "pending" });

@@ -87,7 +87,7 @@ describe("AppointmentsCreate (POST /appointments)", () => {
         code: "INVR",
         httpStatus: 400,
         message: "Bad Request",
-        details: ["countryISO debe ser 'PE' (Perú) o 'AR' (Argentina)"],
+        details: ["countryISO debe ser 'PE' (Perú) o 'CL' (Chile)"],
       },
       payload: null,
     });
