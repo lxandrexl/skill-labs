@@ -1,0 +1,96 @@
+AppointmentFn:
+  handler: lambdas/appointment/http/index.handler
+  name: AppointmentFn
+  description: Función lambda con endpoints http.
+  timeout: 30
+  package:
+    include:
+      - lambdas/appointment/http/**
+    exclude:
+      - lambdas/**
+  layers:
+    - !Ref LambdaCoreLambdaLayer
+  role: !GetAtt SchedulingLambdaRole.Arn
+  environment:
+    APPOINTMENT_TOPIC_ARN: !Ref AppointmentTopic
+    TABLE_NAME: MedicalScheduling
+    SNS_SUBJECT: AppointmentCreated
+  events:
+    - http:
+        path: /appointment
+        method: post
+        cors: true
+    - http:
+        path: /appointment
+        method: get
+        cors: true
+
+AppointmentOutboundFn:
+  handler: lambdas/appointment/_outbound/index.handler
+  name: AppointmentFn
+  description: Función lambda.
+  timeout: 30
+  package:
+    include:
+      - lambdas/appointment/_outbound/**
+    exclude:
+      - lambdas/**
+  layers:
+    - !Ref LambdaCoreLambdaLayer
+  role: !GetAtt SchedulingLambdaRole.Arn
+  environment:
+    TABLE_NAME: MedicalScheduling
+  events:
+    - sqs:
+        arn:
+          Fn::GetAtt: [AppointmentQueue, Arn]
+
+AppointmentConsumerPeFN:
+  handler: lambdas/appointment/consumer/pe/index.handler
+  name: AppointmentPeFN
+  description: Función lambda.
+  timeout: 30
+  layers:
+    - !Ref LambdaCoreLambdaLayer
+    - !Ref MysqlCoreLambdaLayer
+  role: !GetAtt SchedulingLambdaRole.Arn
+  package:
+    include:
+      - lambdas/appointment/consumer/pe/**
+    exclude:
+      - lambdas/**
+  environment:
+    DB_HOST: 0.tcp.sa.ngrok.io
+    DB_PORT: 15428
+    DB_NAME: medical
+    DB_USER: user
+    DB_PASSWORD: p@ssworD
+  events:
+    - sqs:
+        arn:
+          Fn::GetAtt: [SqsPE, Arn]
+
+AppointmentConsumerClFN:
+  handler: lambdas/appointment/consumer/cl/index.handler
+  name: AppointmentClFN
+  description: Función lambda.
+  timeout: 30
+  layers:
+    - !Ref LambdaCoreLambdaLayer
+    - !Ref MysqlCoreLambdaLayer
+  role: !GetAtt SchedulingLambdaRole.Arn
+  package:
+    include:
+      - lambdas/appointment/consumer/cl/**
+    exclude:
+      - lambdas/**
+  environment:
+    DB_HOST: 0.tcp.sa.ngrok.io
+    DB_PORT: 12105
+    DB_NAME: medical
+    DB_USER: user
+    DB_PASSWORD: p@ssworD
+  events:
+    - sqs:
+        arn:
+          Fn::GetAtt: [SqsCL, Arn]
