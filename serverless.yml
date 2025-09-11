@@ -1,4 +1,4 @@
-service: apis-aws
+service: skill-labs
 frameworkVersion: "4.18.1"
 package:
   excludeDevDependencies: true

@@ -2,14 +2,14 @@ AppointmentFn:
   handler: lambdas/appointment/http/index.handler
   name: AppointmentFn
   description: Función lambda con endpoints http.
-  timeout: 30
+  timeout: 15
   package:
     include:
       - lambdas/appointment/http/**
     exclude:
       - lambdas/**
   layers:
-    - !Ref LambdaCoreLambdaLayer
+    - !Ref CoreLambdaLayer
   role: !GetAtt SchedulingLambdaRole.Arn
   environment:
     APPOINTMENT_TOPIC_ARN: !Ref AppointmentTopic
@@ -27,7 +27,7 @@ AppointmentFn:
 
 AppointmentOutboundFn:
   handler: lambdas/appointment/_outbound/index.handler
-  name: AppointmentFn
+  name: AppointmentOutboundFn
   description: Función lambda.
   timeout: 30
   package:
@@ -36,7 +36,7 @@ AppointmentOutboundFn:
     exclude:
       - lambdas/**
   layers:
-    - !Ref LambdaCoreLambdaLayer
+    - !Ref CoreLambdaLayer
   role: !GetAtt SchedulingLambdaRole.Arn
   environment:
     TABLE_NAME: MedicalScheduling
@@ -47,12 +47,11 @@ AppointmentOutboundFn:
 
 AppointmentConsumerPeFN:
   handler: lambdas/appointment/consumer/pe/index.handler
-  name: AppointmentPeFN
+  name: AppointmentConsumerPeFN
   description: Función lambda.
   timeout: 30
   layers:
-    - !Ref LambdaCoreLambdaLayer
-    - !Ref MysqlCoreLambdaLayer
+    - !Ref CoreLambdaLayer
   role: !GetAtt SchedulingLambdaRole.Arn
   package:
     include:
@@ -72,12 +71,11 @@ AppointmentConsumerPeFN:
 
 AppointmentConsumerClFN:
   handler: lambdas/appointment/consumer/cl/index.handler
-  name: AppointmentClFN
+  name: AppointmentConsumerClFN
   description: Función lambda.
   timeout: 30
   layers:
-    - !Ref LambdaCoreLambdaLayer
-    - !Ref MysqlCoreLambdaLayer
+    - !Ref CoreLambdaLayer
   role: !GetAtt SchedulingLambdaRole.Arn
   package:
     include:
